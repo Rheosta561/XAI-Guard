@@ -825,30 +825,46 @@ Model weights must be obtained separately from the project maintainer, subject t
 
 ---
 
-## 20. Research Prototype
+## 20. Streamlit Research Dashboard
 
-A Streamlit-based interactive application is planned as the final demonstration of XAI-Guard v0.1.
+The repository includes a Streamlit application that uses the existing inference and explainability modules. Research Analytics reads the canonical files in `results/`; it does not rerun saved experiments. Live Grad-CAM, LIME, and Kernel SHAP are generated only after the user requests them. The dashboard does not train or modify the classifier.
 
-### Proposed Features
+### Launch
 
-- Microscopic blood cell image upload.
-- Automated image preprocessing.
-- ALL and HEM classification.
-- Predicted class probability scores.
-- Grad-CAM heatmap visualization.
-- LIME superpixel explanations.
-- SHAP attribution visualization.
-- Side-by-side explanation comparison.
-- Explanation runtime statistics.
-- Classification performance dashboard.
+From the repository root, with the existing Windows x64 `uv` environment and its configured PyTorch XPU index:
 
-### Planned Execution Command
+```powershell
+uv sync
+uv run streamlit run dashboard/app.py
+```
 
-Once the application has been implemented:
+Streamlit and SHAP are already declared in the root `pyproject.toml` and locked in `uv.lock`. The dashboard shares that dependency configuration and environment; it has no separate requirements file or Python project.
 
-    uv run streamlit run app.py
+### Dashboard sections
 
-The application will serve as an academic research prototype rather than a clinical diagnostic product.
+- **Overview:** project configuration and saved model/research metrics.
+- **Classification:** uploads an isolated image, applies canonical padding and normalization, and runs frozen FP32 four-rotation TTA inference.
+- **Explainability Studio:** on-demand Grad-CAM, LIME, and Kernel SHAP for the selected image. LIME and SHAP use a shared 50-request SLIC map, black RGB masking baseline, seed 42, and 1,000 samples.
+- **Research Analytics:** loads saved classifier evaluation, comparative, faithfulness, stability, localization, and agreement results directly from `results/`.
+- **Report Export:** downloads saved comparative reports and the current session's prediction, raw attribution arrays, overlays, and shared segmentation.
+
+### Requirements and limitations
+
+The configured checkpoint must exist at `checkpoints/resnet50_v2/best_f1.pth`. Live inference uses the configured device selection (CUDA, then Intel XPU, then CPU); explanation runtimes depend on hardware. Research analytics can be reviewed without loading the model, provided the existing `results/` artifacts are present. Dataset downloads are not required for uploaded-image inference. The optional selected-dataset-sample picker is not included because the dashboard does not assume that private dataset images are locally available.
+
+The dashboard is a research prototype, not a clinically validated diagnostic tool. Probabilities are not presented as calibrated clinical confidence. Foreground analysis uses a non-black-pixel proxy rather than expert annotations. Uploaded image bytes are held in the Streamlit session and are not saved to disk by the app.
+
+### Integrated structure
+
+```text
+.streamlit/config.toml
+dashboard/app.py
+dashboard/backend.py
+dashboard/exports.py
+src/xai_guard/{config,model,preprocessing,inference}.py
+src/xai_guard/explainability/{gradcam,lime,shap,visualization}.py
+results/                         # canonical saved research artifacts
+```
 
 ---
 
