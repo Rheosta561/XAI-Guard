@@ -13,6 +13,29 @@
 
 ---
 
+## Contents
+
+| Section | Section | Section |
+|---|---|---|
+| [Overview](#1-overview) | [Dataset](#5-dataset) | [Experimental Results](#12-experimental-results) |
+| [Methodology](#7-research-methodology) | [Explainable AI](#14-explainable-ai-framework) | [Quantitative XAI Results](#15-explanation-evaluation-strategy) |
+| [Technology Stack](#16-technology-stack) | [Repository Structure](#17-repository-structure) | [Setup](#18-local-development-setup) |
+| [Dashboard](#20-streamlit-research-dashboard) | [Limitations](#24-research-limitations) | [References](#26-references) |
+
+## Project Highlights
+
+| Area | Current v0.1 result |
+|---|---|
+| Cleaned dataset | 10,103 images from 72 subjects; patient-disjoint splits |
+| Classifier | ResNet50 with supervised contrastive learning (ResNet50-SupCon) |
+| Validation accuracy | 90.40% |
+| Canonical FP32 test accuracy | 85.12% (3,099 images from 30 subjects; threshold 0.75; four-rotation TTA) |
+| Explainability | Grad-CAM, LIME, and Kernel SHAP |
+| Research evaluation | 256 faithfulness runs, 224 stability runs, and 48 each for localization and cross-method comparison; 16 exploratory images from 14 unique subjects |
+| Interactive prototype | Streamlit classification and explanation dashboard |
+
+The XAI comparisons are exploratory rather than population-level evidence. Their protocols and caveats are summarized in [Explanation Evaluation Strategy](#15-explanation-evaluation-strategy).
+
 ## 1. Overview
 
 **XAI-Guard** is a research-oriented deep learning and Explainable Artificial Intelligence (XAI) framework for Acute Lymphoblastic Leukemia (ALL) cell classification using microscopic peripheral blood cell images.
@@ -522,21 +545,13 @@ The reported results represent internal research evaluation rather than clinical
 
 ## 14. Explainable AI Framework
 
-The explainability module is designed to investigate which image regions influence classification predictions.
-
-All explanation methods will operate using the frozen classification model.
+The explainability modules investigate which regions influence predictions from the frozen ResNet50-SupCon classifier. The repository implements Grad-CAM, LIME, and Kernel SHAP, with shared image preprocessing and visualization utilities.
 
 ### Grad-CAM
 
 Gradient-weighted Class Activation Mapping uses gradients flowing into convolutional feature maps to generate class-specific spatial attribution heatmaps.
 
-Planned implementation:
-
-- Extract feature maps from the final ResNet-50 convolutional block.
-- Compute gradients for the selected class score.
-- Generate spatial activation maps.
-- Align and aggregate maps across TTA orientations.
-- Overlay attribution maps on original microscopic images.
+The implementation extracts gradients and feature maps from the final ResNet-50 convolutional block and produces class-specific maps for the selected target. The inference path uses four-rotation TTA; the dashboard exposes on-demand explanations for uploaded images.
 
 Grad-CAM provides a computationally efficient approach for investigating spatial model attention.
 
@@ -544,13 +559,7 @@ Grad-CAM provides a computationally efficient approach for investigating spatial
 
 Local Interpretable Model-agnostic Explanations approximates a model's local prediction behavior using an interpretable surrogate model.
 
-Planned implementation:
-
-- Segment microscopic images into superpixels.
-- Generate perturbed image samples.
-- Evaluate model predictions for perturbed samples.
-- Fit a locally weighted surrogate model.
-- Identify influential image regions.
+The implementation uses SLIC superpixels and perturbed samples to fit a local surrogate, reporting segment weights and surrogate fidelity. In comparative experiments, the shared masking baseline is black RGB.
 
 LIME provides a model-agnostic perspective on individual predictions.
 
@@ -558,12 +567,7 @@ LIME provides a model-agnostic perspective on individual predictions.
 
 SHapley Additive exPlanations is based on cooperative game theory and estimates feature contributions to model predictions.
 
-Planned implementation:
-
-- Define an image masking or feature representation strategy.
-- Estimate attribution values for selected predictions.
-- Visualize positive and negative feature contributions.
-- Compare attribution patterns with Grad-CAM and LIME.
+The implementation uses Kernel SHAP over SLIC superpixels with a black RGB masking baseline. It retains signed contributions, renders positive and negative evidence, and checks the additive reconstruction residual.
 
 ### Explainability Comparison
 
@@ -573,15 +577,13 @@ Planned implementation:
 | Model dependency | Model-specific | Model-agnostic | Explainer-dependent |
 | Typical output | Spatial heatmap | Superpixel importance | Feature attribution |
 | Computational cost | Relatively low | Moderate to high | Explainer-dependent |
-| Implementation status | In progress | Planned | Planned |
+| Implementation status | Implemented | Implemented | Implemented |
 
 ---
 
 ## 15. Explanation Evaluation Strategy
 
-Generating visually appealing heatmaps alone is insufficient to establish explanation reliability.
-
-The project plans to evaluate explanations across the following dimensions.
+Visually plausible heatmaps alone do not establish explanation reliability. The current exploratory evaluation compares explanations under fixed perturbation protocols and reports the following metrics.
 
 ### Qualitative Evaluation
 
@@ -593,11 +595,32 @@ The project plans to evaluate explanations across the following dimensions.
 
 ### Quantitative Evaluation
 
-- Explanation generation runtime.
-- Attribution similarity across methods.
-- Explanation stability under controlled image perturbations.
-- Prediction sensitivity to masking influential regions.
-- Attribution concentration within foreground cell regions, where suitable masks are available.
+- Deletion and insertion AUC, using the original predicted class and black masking of shared SLIC superpixels.
+- Stability measured with SSIM, Spearman rank correlation, and top-k IoU under brightness, contrast, Gaussian noise, rotation, and random-seed changes.
+- Foreground attribution ratio and foreground enrichment, using approximate non-black foreground masks rather than expert annotations.
+- Runtime, no-op attribution ratio, negative attribution support, and cross-method agreement.
+
+### Comparative Results
+
+The saved comparison contains 48 method-image evaluations (16 images × 3 methods). Runtime values are preliminary measurements from the saved run and are hardware-dependent. A lower deletion AUC and higher insertion AUC indicate stronger ranking under this particular masking protocol; neither is a universal measure of explanation quality.
+
+| Method | Runtime (s) | Deletion AUC ↓ | Insertion AUC ↑ | Overall stability SSIM ↑ | Rotation-excluded SSIM ↑ | Noise SSIM ↑ | Foreground / background attribution | Enrichment | No-op attribution | Negative attribution | Agreement (mean Spearman with other methods) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| Grad-CAM | **0.086** | 0.609 | 0.610 | **0.991** | **0.988** | **0.962** | 72.5% / 27.5% | **4.52×** | 6.6% | No | 0.076 |
+| LIME | 37.374 | 0.556 | **0.732** | 0.940 | 0.918 | 0.622 | 68.2% / 31.8% | 4.39× | 25.4% | Yes | **0.462** |
+| SHAP | 39.136 | **0.548** | 0.721 | 0.948 | 0.930 | 0.685 | 69.5% / 30.5% | 4.51× | 25.7% | Yes | 0.429 |
+
+Stability columns are mean SSIM; rotation-excluded SSIM omits rotation comparisons. Agreement is the average Spearman correlation against the other two methods, averaged over the three saved method-pair summaries. Foreground ratios use the experiment's approximate foreground proxy. These aggregate values must not be interpreted as clinical localization performance.
+
+### Research Findings and Scope
+
+- Grad-CAM had the lowest measured runtime and strongest stability in these runs; its deletion/insertion results were weaker than the perturbation explainers under this protocol.
+- LIME had the highest insertion AUC, while SHAP had the lowest deletion AUC. No method led every dimension.
+- LIME and SHAP stability dropped under Gaussian noise and alternate seeds. On the same 16-image evaluation, classifier predictions also changed for half of the noisy inputs (mean probability difference 0.327).
+- Grad-CAM and either perturbation explainer had low mean cross-method rank agreement (Spearman 0.110 for Grad-CAM/LIME; 0.043 for Grad-CAM/SHAP). LIME and SHAP agreed more in this comparison (0.815).
+- Saved SHAP records include non-zero values for some no-op superpixels despite small additive reconstruction residuals. Additivity alone does not establish that each attribution is reliable.
+
+These are observations from 16 exploratory images belonging to 14 unique subjects, not 576 independent samples. The 576 total comprises 256 faithfulness runs, 224 stability runs, 48 localization evaluations, and 48 cross-method evaluations. The evaluations are not independent research subjects and do not establish statistical significance.
 
 ### Classification Error Analysis
 
@@ -640,57 +663,20 @@ Visual attribution patterns will be treated as hypotheses about model behavior r
 
 ## 17. Repository Structure
 
-The following represents the intended modular repository structure. Components will be added progressively as development continues.
+```text
+XAI-Guard/
+├── dashboard/                 # Streamlit app, inference backend, and exports
+├── notebooks/                 # Seven notebooks currently present in this checkout
+├── scripts/                   # Evaluation, device, notebook, and utility scripts
+├── src/xai_guard/              # Configuration, model, preprocessing, inference
+│   └── explainability/         # Grad-CAM, LIME, SHAP, and visualization modules
+├── .streamlit/config.toml      # Streamlit configuration
+├── pyproject.toml              # Dependencies and Windows XPU source configuration
+├── uv.lock                     # Locked dependency versions
+└── README.md
+```
 
-    XAI-Guard/
-    |
-    |-- src/
-    |   |-- xai_guard/
-    |       |-- __init__.py
-    |       |-- __main__.py
-    |       |-- config.py
-    |       |-- model.py
-    |       |-- preprocessing.py
-    |       |-- inference.py
-    |       |-- evaluation.py
-    |       |-- explainability/
-    |           |-- __init__.py
-    |           |-- gradcam.py
-    |           |-- lime_explainer.py
-    |           |-- shap_explainer.py
-    |
-    |-- notebooks/
-    |   |-- Dataset exploration notebooks
-    |   |-- Data preprocessing notebooks
-    |   |-- Model training notebooks
-    |   |-- Classification evaluation notebooks
-    |   |-- Explainability notebooks
-    |
-    |-- scripts/
-    |   |-- check_device.py
-    |
-    |-- reports/
-    |   |-- figures/
-    |   |-- metrics/
-    |
-    |-- tests/
-    |
-    |-- checkpoints/       # Local only
-    |-- manifests/         # Local only
-    |-- data/              # Local only
-    |-- cache/             # Local only
-    |-- results/           # Local only
-    |
-    |-- app.py             # Planned
-    |-- pyproject.toml
-    |-- uv.lock
-    |-- .python-version
-    |-- .gitignore
-    |-- README.md
-
-Model checkpoints, raw medical images, dataset caches, patient-level manifests, and generated experimental artifacts are excluded from Git tracking.
-
-Selected non-sensitive research figures and aggregate metrics may be published through the reports directory following review.
+The `data/`, `manifests/`, `checkpoints/`, and `results/` directories are local artifacts excluded from Git by `.gitignore`. The saved research reports and model checkpoint therefore need to be obtained or generated separately. No research visualization image is currently tracked, so this README does not embed local image links.
 
 ---
 
@@ -868,55 +854,21 @@ results/                         # canonical saved research artifacts
 
 ---
 
-## 21. Project Roadmap
+## 21. Research Notebook Index
 
-### Phase I — Dataset Engineering
+The repository currently contains the following seven notebooks. The task brief refers to eleven; four notebooks were not present in the inspected `notebooks/` directory, so they are not described here.
 
-- [x] Dataset acquisition.
-- [x] Exploratory data analysis.
-- [x] Invalid image detection.
-- [x] Exact duplicate removal.
-- [x] Class distribution analysis.
-- [x] Patient-disjoint dataset splitting.
-- [x] Data leakage checks.
+| Notebook | Purpose and methodology | Principal output / finding |
+|---|---|---|
+| [`05_CNMC_ResNet50_V2.ipynb`](notebooks/05_CNMC_ResNet50_V2.ipynb) | Train and evaluate the ResNet50-SupCon classifier with patient-level splits and TTA | Final model evaluation; canonical FP32 metrics are saved under `results/resnet50_v2/` when available |
+| [`06_CNMC_GradCAM.ipynb`](notebooks/06_CNMC_GradCAM.ipynb) | Generate gradient-based class activation maps | Grad-CAM maps and run report |
+| [`07_CNMC_LIME.ipynb`](notebooks/07_CNMC_LIME.ipynb) | Generate local surrogate explanations over SLIC superpixels | LIME segment weights, overlays, and fidelity report |
+| [`08_08_CNMC_SHAP.ipynb`](notebooks/08_08_CNMC_SHAP.ipynb) | Estimate signed Kernel SHAP superpixel attributions | SHAP attribution and additivity artifacts |
+| [`09_XAI_Faithfulness.ipynb`](notebooks/09_XAI_Faithfulness.ipynb) | Compare ranked deletion/insertion curves against controls | 256 exploratory faithfulness runs |
+| [`10_XAI_Stability.ipynb`](notebooks/10_XAI_Stability.ipynb) | Compare attribution maps under image perturbations and alternate seeds | 224 exploratory stability runs |
+| [`11_XAI_Comparative_Analysis.ipynb`](notebooks/11_XAI_Comparative_Analysis.ipynb) | Aggregate faithfulness, stability, localization, runtime, and method agreement | Final cross-method comparison; saved tables/reports under `results/explainable_ai/comparative_analysis/` when available |
 
-### Phase II — Classification
-
-- [x] EfficientNet-B3 experimentation.
-- [x] ResNet-18 baseline implementation.
-- [x] ResNet-50 experimentation.
-- [x] Supervised contrastive learning.
-- [x] Class imbalance-aware training.
-- [x] Classification threshold optimization.
-- [x] Test-time augmentation.
-- [x] Final classification evaluation.
-
-### Phase III — Explainable AI
-
-- [x] Final classifier selection.
-- [x] Frozen model checkpoint preparation.
-- [x] Local Intel XPU environment setup.
-- [ ] Complete inference reproducibility verification.
-- [ ] Complete Grad-CAM integration.
-- [ ] LIME implementation.
-- [ ] SHAP implementation.
-- [ ] Classification error explanation analysis.
-
-### Phase IV — Comparative Evaluation
-
-- [ ] Explanation runtime benchmarking.
-- [ ] Attribution similarity analysis.
-- [ ] Explanation stability evaluation.
-- [ ] Perturbation-based faithfulness evaluation.
-- [ ] Failure case documentation.
-
-### Phase V — Research Prototype
-
-- [ ] Modular inference pipeline.
-- [ ] Reusable explainability modules.
-- [ ] Streamlit application.
-- [ ] Interactive explanation dashboard.
-- [ ] Final documentation and demonstration.
+Notebook outputs and research artifacts are not tracked by Git in the current configuration. The paths above link to notebook source only; result paths describe their expected local locations.
 
 ---
 
