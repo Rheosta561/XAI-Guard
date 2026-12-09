@@ -12,11 +12,25 @@ from pathlib import Path
 from typing import Optional, Tuple
 
 import matplotlib
-
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
+from PIL import ImageOps
+
+
+def resized_padded_rgb(image: Image.Image, size: int = 224) -> Image.Image:
+    """Return the canonical square RGB view used by model preprocessing."""
+    return ImageOps.pad(
+        image.convert("RGB"), (size, size), method=Image.Resampling.BILINEAR,
+        color=(0, 0, 0),
+    )
+
+
+def normalize_positive_attribution(attribution: np.ndarray) -> np.ndarray:
+    """Normalize nonnegative attribution values for display only."""
+    values = np.maximum(np.asarray(attribution, dtype=np.float32), 0.0)
+    maximum = float(values.max()) if values.size else 0.0
+    return values / maximum if maximum > 0 else values
 
 
 def heatmap_to_uint8(

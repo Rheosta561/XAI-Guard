@@ -15,6 +15,7 @@ dependencies = [
     "huggingface-hub>=2.6.0",
     "lime>=0.2.0.1",
     "matplotlib>=3.11.2",
+    "notebook>=7.6.6",
     "numpy>=2.5.5",
     "opencv-python>=5.1.0.95",
     "pandas>=3.1.2",

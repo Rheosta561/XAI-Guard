@@ -634,7 +634,7 @@ runtimes_arr = np.array([r.runtime_ms for r in lime_results])
 r2_arr = np.array([r.surrogate_r2 for r in lime_results])
 superpixel_counts = [r.n_superpixels for r in lime_results]
 
-print(f"\nRuntime: mean={runtimes_arr.mean():.1f} ms  median={np.median(runtimes_arr):.1f} ms  "
+print(f"\\nRuntime: mean={runtimes_arr.mean():.1f} ms  median={np.median(runtimes_arr):.1f} ms  "
       f"min={runtimes_arr.min():.1f} ms  max={runtimes_arr.max():.1f} ms")
 print(f"Surrogate R²: mean={r2_arr.mean():.4f}  min={r2_arr.min():.4f}  max={r2_arr.max():.4f}")
 print(f"Superpixel counts: min={min(superpixel_counts)}  max={max(superpixel_counts)}  "
@@ -777,7 +777,7 @@ plt.show()
 save_figure(fig, lime_dir / "lime_summary.png", dpi=150)
 plt.close(fig)
 
-print(f"\nArtifacts saved to: {lime_dir}")
+print(f"\\nArtifacts saved to: {lime_dir}")
 print(f"  Segmentations: {len(list(segmentations_dir.glob('*.npy')))} .npy files")
 print(f"  Attributions:  {len(list(attributions_dir.glob('*.npy')))} .npy files")
 print(f"  Positive attr: {len(list(positive_dir.glob('*.npy')))} .npy files")
@@ -861,4 +861,4 @@ nb = {
 
 NOTEBOOK_PATH.parent.mkdir(parents=True, exist_ok=True)
 NOTEBOOK_PATH.write_text(json.dumps(nb, indent=1), encoding="utf-8")
-print(f"Wrote {NOTEBOOK_PATH} with {len(cells)} cells.")
+print(f"Wrote {NOTEBOOK_PATH} with {len(cells)} cells.")

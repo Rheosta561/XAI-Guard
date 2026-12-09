@@ -51,9 +51,18 @@ class LimeResult:
     signed_attribution: np.ndarray  # shape (224, 224)
     positive_attribution: np.ndarray  # shape (224, 224)
     surrogate_prediction: int
+    surrogate_target_probability: float
+    surrogate_all_probability: float
+    surrogate_intercept: float
+    surrogate_out_of_range: bool
     surrogate_r2: float
     runtime_ms: float
     adapter_tolerance: float
+    adapter_probability_all: float
+    canonical_probability_all: float
+    reference_probability_all: float
+    adapter_reference_difference: float
+    adapter_canonical_difference: float
 
 
 class _PredictionAdapter:
@@ -118,6 +127,15 @@ class _PredictionAdapter:
 
         probs = np.vstack(all_probs)
 
+        if probs.shape != (n, 2):
+            raise RuntimeError(f"Prediction adapter returned shape {probs.shape}, expected {(n, 2)}")
+        if not np.isfinite(probs).all():
+            raise RuntimeError("Prediction adapter returned non-finite probabilities")
+        if np.any(probs < 0.0) or np.any(probs > 1.0):
+            raise RuntimeError("Prediction adapter returned values outside [0, 1]")
+        if not np.allclose(probs.sum(axis=1), 1.0, atol=1e-6, rtol=0.0):
+            raise RuntimeError("Adapter class probabilities must sum to one in (HEM, ALL) order")
+
         # engine.predict_batch returns (N, 2) ordered (HEM, ALL) because
         # CLASS_TO_IDX = {"hem": 0, "all": 1} and softmax(dim=1) column 1
         # is ALL. Return as-is: column 0 = HEM, column 1 = ALL.
@@ -174,11 +192,6 @@ class LimeExplainer:
             engine=engine, batch_size=self.batch_size, device=self.device
         )
 
-        self._explainer = LimeImageExplainer(random_state=self.random_seed)
-
-        # Canonical FP32 inference on the original (unperturbed) image to
-        # determine the explanation target class via threshold (not argmax).
-        self._canonical_cache: dict = {}
 
     # ------------------------------------------------------------------
     # Canonical prediction (target-class selection)
@@ -190,14 +203,8 @@ class LimeExplainer:
         image_tensor: (1, 3, 224, 224) already normalized.
         """
 
-        key = int(image_tensor.sum().item())
-        if key in self._canonical_cache:
-            return self._canonical_cache[key]
-
         probs = self.engine.predict_batch(image_tensor, tta=True)
-        prob_all = float(probs[0, 1].item())
-        self._canonical_cache[key] = prob_all
-        return prob_all
+        return float(probs[0, 1].item())
 
     def target_class(self, image_tensor: torch.Tensor) -> int:
 
@@ -254,6 +261,8 @@ class LimeExplainer:
         true_label: int,
         predicted_label: int,
         probability_all: float,
+        reference_probability_all: Optional[float] = None,
+        segmentation: Optional[np.ndarray] = None,
     ) -> LimeResult:
 
         """Generate a LIME explanation for a single image.
@@ -271,13 +280,26 @@ class LimeExplainer:
         import time
 
         target_class = self.target_class(image_tensor)
+        if segmentation is None:
+            segmentation = self.segment(image_rgb)
+        segmentation = np.asarray(segmentation, dtype=np.int32)
+        unique_ids = np.unique(segmentation)
+        if not np.array_equal(unique_ids, np.arange(len(unique_ids))):
+            raise ValueError("Segmentation IDs must be contiguous and start at zero")
+        if segmentation.shape != np.asarray(image_rgb).shape[:2]:
+            raise ValueError("Segmentation shape must match image height and width")
+        n_segments = int(len(unique_ids))
 
         start = time.perf_counter()
 
-        explanation = self._explainer.explain_instance(
+        explainer = LimeImageExplainer(random_state=self.random_seed)
+        explanation = explainer.explain_instance(
             image=image_rgb,
             classifier_fn=self.adapter,
             top_labels=None,
+            labels=(target_class,),
+            segmentation_fn=lambda _image: segmentation.copy(),
+            num_features=n_segments,
             hide_color=self.mask_baseline,
             num_samples=self.num_samples,
             batch_size=self.batch_size,
@@ -288,7 +310,8 @@ class LimeExplainer:
         # We explain the target class (threshold-selected, not argmax).
         exp_list = explanation.local_exp.get(target_class, [])
 
-        n_segments = int(len(np.unique(explanation.segments)))
+        if not np.array_equal(explanation.segments, segmentation):
+            raise RuntimeError("LIME segmentation differs from supplied segmentation")
         coefficients = np.zeros(n_segments, dtype=np.float64)
         for superpixel_id, weight in exp_list:
             coefficients[int(superpixel_id)] = float(weight)
@@ -303,8 +326,13 @@ class LimeExplainer:
         # = 1), so the linear surrogate prediction for the target class is
         # intercept + sum of all superpixel coefficients, thresholded at 0.5.
         intercept = float(explanation.intercept.get(target_class, 0.0))
-        surrogate_logit = float(intercept + coefficients.sum())
-        surrogate_prediction = int(surrogate_logit >= 0.5)
+        surrogate_target_probability = float(intercept + coefficients.sum())
+        surrogate_all_probability = (
+            surrogate_target_probability if target_class == 1
+            else 1.0 - surrogate_target_probability
+        )
+        surrogate_prediction = int(surrogate_all_probability >= THRESHOLD)
+        surrogate_out_of_range = not (0.0 <= surrogate_target_probability <= 1.0)
         surrogate_r2 = float(explanation.score)
 
         elapsed_ms = (time.perf_counter() - start) * 1000.0
@@ -315,9 +343,16 @@ class LimeExplainer:
             np.expand_dims(image_rgb, axis=0)
         )
         canonical_prob = self.canonical_probability(image_tensor)
-        adapter_tolerance = float(
-            abs(adapter_probs[0, 1] - canonical_prob)
+        if adapter_probs.shape != (1, 2) or not np.isfinite(adapter_probs).all():
+            raise RuntimeError("Prediction adapter must return finite probabilities with shape (N, 2)")
+        adapter_probability_all = float(adapter_probs[0, 1])
+        reference_probability = float(
+            probability_all if reference_probability_all is None
+            else reference_probability_all
         )
+        adapter_canonical_difference = abs(adapter_probability_all - canonical_prob)
+        adapter_reference_difference = abs(adapter_probability_all - reference_probability)
+        adapter_tolerance = float(adapter_canonical_difference)
 
         synchronize_device()
 
@@ -336,7 +371,16 @@ class LimeExplainer:
             signed_attribution=signed_attribution,
             positive_attribution=positive_attribution,
             surrogate_prediction=surrogate_prediction,
+            surrogate_target_probability=surrogate_target_probability,
+            surrogate_all_probability=surrogate_all_probability,
+            surrogate_intercept=intercept,
+            surrogate_out_of_range=surrogate_out_of_range,
             surrogate_r2=surrogate_r2,
             runtime_ms=elapsed_ms,
             adapter_tolerance=adapter_tolerance,
+            adapter_probability_all=adapter_probability_all,
+            canonical_probability_all=canonical_prob,
+            reference_probability_all=reference_probability,
+            adapter_reference_difference=float(adapter_reference_difference),
+            adapter_canonical_difference=float(adapter_canonical_difference),
         )
