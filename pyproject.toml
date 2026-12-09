@@ -1,0 +1,63 @@
+[project]
+name = "xai-guard"
+version = "0.1.0"
+description = "Explainable AI for Acute Lymphoblastic Leukemia Detection"
+readme = "README.md"
+
+authors = [
+    { name = "Anubhav Mishra", email = "manubhav731@gmail.com" }
+]
+
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "datasets>=5.2.0",
+    "grad-cam>=1.5.7",
+    "huggingface-hub>=2.6.0",
+    "lime>=0.2.0.1",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "opencv-python>=5.1.0.95",
+    "pandas>=3.1.2",
+    "pillow>=13.0.0",
+    "plotly>=7.2.0",
+    "scikit-image>=0.26.0",
+    "scikit-learn>=1.9.1",
+    "seaborn>=0.13.2",
+    "shap>=0.54.1",
+    "streamlit>=1.68.0",
+    "torch>=2.6.0",
+    "torchvision>=0.21.0",
+    "tqdm>=4.70.1",
+]
+
+[project.scripts]
+xai-guard = "xai_guard:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+# Restrict dependency resolution to Windows x64
+[tool.uv]
+environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'"
+]
+
+# Intel GPU accelerated PyTorch
+[tool.uv.sources]
+torch = { index = "pytorch-xpu" }
+torchvision = { index = "pytorch-xpu" }
+
+[[tool.uv.index]]
+name = "pytorch-xpu"
+url = "https://download.pytorch.org/whl/xpu"
+explicit = true
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "jupyterlab>=4.6.7",
+    "nbstripout>=0.9.2",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]

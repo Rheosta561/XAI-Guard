@@ -1,0 +1,68 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual env
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+credentials.json
+*.pem
+*.key
+
+# Data / cache
+/data/
+/datasets/
+/cache/
+/hf_cache/
+/.huggingface/
+/manifests/
+
+# Model weights
+/checkpoints/
+*.pth
+*.pt
+*.ckpt
+*.onnx
+*.safetensors
+*.h5
+*.keras
+
+# Generated outputs
+/results/
+/outputs/
+/artifacts/
+/runs/
+/logs/
+*.log
+
+# Testing / linting
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Temporary
+*.tmp
+*.zip
+*.tar.gz

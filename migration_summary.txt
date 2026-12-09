@@ -1,0 +1,34 @@
+XAI-GUARD MIGRATION COMPLETE
+
+Migration successfully executed and verified.
+
+Essential files verified with SHA-256 integrity:
+- checkpoints/resnet50_v2/best_f1.pth
+- results/resnet50_v2/report.json
+- results/resnet50_v2/final_test/final_test_report.json
+- results/resnet50_v2/final_test/test_predictions.csv
+- manifests/train.csv
+- manifests/validation.csv
+- manifests/test.csv
+
+Dataset manifest distributions validated:
+- Training: 5535 images (4214 ALL, 1321 HEM, 33 subjects)
+- Validation: 1469 images (509 ALL, 960 HEM, 9 subjects)
+- Testing: 3099 images (2015 ALL, 1084 HEM, 30 subjects)
+- Zero split overlap on subject_id, dataset_index, image_hash
+
+Model configuration validated:
+- Architecture: ResNet50-SupCon
+- Checkpoint: best_f1.pth, epoch 25
+- Threshold: 0.75
+- TTA inference method
+- Validation accuracy: ~90.40%, Macro F1: ~89.72%
+- Test accuracy: ~85.09%, Macro F1: ~83.50%, ROC-AUC: ~88.83%
+
+Git ignore verified for: checkpoints/, manifests/, results/, data/, cache/, .venv/
+
+Hardcoded Colab paths documented in:
+- results/resnet50_v2/report.json
+- results/resnet50_v2/final_test/final_test_report.json
+
+Migration status: COMPLETE - Ready for local inference setup

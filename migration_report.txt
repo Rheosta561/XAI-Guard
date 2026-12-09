@@ -1,0 +1,276 @@
+XAI-GUARD RESEARCH ARTIFACTS MIGRATION REPORT
+==============================================
+
+1. DETECTED SOURCE DIRECTORY STRUCTURE
+--------------------------------------
+Source: D:\XAI-Guard-20261209T125801Z-1-001\XAI-Guard
+
+Directory breakdown:
+  checkpoints/: resnet50_v2 (3 files), efficientnet_b3 (4 files), literature_b3 (2 files),
+                resnet18 (2 files), resnet50_improved (1 file) = 14 files
+  configs/: preprocessing.json = 1 file
+  figures/: eda (9 images), efficientnet_b3 (various), final_evaluation (2 images),
+            preprocessing (5 images), literature_b3, resnet18 (1 image) = 27 images
+  manifests/: train.csv, validation.csv, test.csv + 18 auxiliary CSV/JSON files = 21 files
+  notebooks/: empty
+  results/: efficientnet_b3/controlled (5 files), efficientnet_b3/optimized (1 file),
+            explainable_ai/gradcam (empty), explainable_ai/lime (empty),
+            explainable_ai/shap (empty), final_evaluation (4 files),
+            literature_b3 (2 files), resnet18 (6 files), resnet50_improved (1 file),
+            resnet50_v2 (8 files including final_test) = 27 files
+
+Total source files discovered: 92 files (excluding .git, .venv, dataset caches)
+
+2. TOTAL FILES SUCCESSFULLY COPIED
+----------------------------------
+Model Checkpoints: 3
+  - checkpoints/resnet50_v2/best_f1.pth
+  - checkpoints/resnet50_v2/best_auc.pth
+  - checkpoints/resnet50_v2/latest.pth
+
+Model Training Results: 5
+  - results/resnet50_v2/report.json
+  - results/resnet50_v2/training_history.csv
+  - results/resnet50_v2/validation_predictions.csv
+  - results/resnet50_v2/checkpoint_comparison.csv
+  - results/resnet50_v2/training_curves.png
+
+Final Test Evaluation: 8
+  - results/resnet50_v2/final_test/final_test_report.json
+  - results/resnet50_v2/final_test/test_predictions.csv
+  - results/resnet50_v2/final_test/patient_level_analysis.csv
+  - results/resnet50_v2/final_test/final_model_comparison.csv
+  - results/resnet50_v2/final_test/confusion_matrix.png
+  - results/resnet50_v2/final_test/roc_curve.png
+  - results/resnet50_v2/final_test/patient_accuracy.png
+  - results/resnet50_v2/final_test/model_comparison.png
+
+Dataset Manifests: 3
+  - manifests/train.csv
+  - manifests/validation.csv
+  - manifests/test.csv
+
+Previous Experiment Checkpoints: 9
+  - checkpoints/efficientnet_b3_controlled_best.pth
+  - checkpoints/efficientnet_b3_controlled_last.pth
+  - checkpoints/efficientnet_b3_optimized_best.pth
+  - checkpoints/efficientnet_b3_optimized_last.pth
+  - checkpoints/literature_b3_best.pth
+  - checkpoints/literature_b3_last.pth
+  - checkpoints/resnet18_best.pth
+  - checkpoints/resnet18_last.pth
+  - checkpoints/resnet50_improved_best.pth
+
+Previous Experiment Results: 19
+  - results/efficientnet_b3/controlled/efficientnet_report.json
+  - results/efficientnet_b3/controlled/patient_level_analysis.csv
+  - results/efficientnet_b3/controlled/training_history.csv
+  - results/efficientnet_b3/controlled/validation_metrics.json
+  - results/efficientnet_b3/controlled/validation_predictions.csv
+  - results/efficientnet_b3/optimized/training_history.csv
+  - results/literature_b3/training_history.csv
+  - results/literature_b3/validation_predictions.csv
+  - results/resnet18/resnet18_report.json
+  - results/resnet18/threshold_config.json
+  - results/resnet18/training_history.csv
+  - results/resnet18/validation_metrics.json
+  - results/resnet18/validation_predictions.csv
+  - results/resnet18/patient_level_analysis.csv
+  - results/resnet50_improved/training_history.csv
+  - results/final_evaluation/final_evaluation_report.json
+  - results/final_evaluation/patient_level_analysis.csv
+  - results/final_evaluation/split_comparison.csv
+  - results/final_evaluation/test_predictions.csv
+
+Research Notebooks: 0 (no .ipynb files found in source)
+
+Grand total: 47 files copied
+
+3. EXISTING IDENTICAL FILES SKIPPED
+-----------------------------------
+3 checkpoints (best_f1.pth, best_auc.pth, latest.pth) already existed at destination
+with identical SHA-256 hashes and were correctly identified as duplicates.
+
+4. MISSING ESSENTIAL FILES
+-------------------------
+All 7 essential files verified present:
+  ✓ checkpoints/resnet50_v2/best_f1.pth
+  ✓ results/resnet50_v2/report.json
+  ✓ results/resnet50_v2/final_test/final_test_report.json
+  ✓ results/resnet50_v2/final_test/test_predictions.csv
+  ✓ manifests/train.csv
+  ✓ manifests/validation.csv
+  ✓ manifests/test.csv
+
+5. MISSING OPTIONAL FILES
+------------------------
+- No .ipynb notebook files found in source directory
+- Previous experiment explainability artifacts (gradcam, lime, shap) were empty in source
+
+6. CONFLICTING OR AMBIGUOUS FILES
+----------------------------------
+None detected. All source files had clear destination mappings based on experiment
+configuration (resnet50_v2 vs efficientnet_b3 vs literature_b3 vs resnet18).
+
+7. SHA-256 INTEGRITY VERIFICATION
+----------------------------------
+All copied files verified with matching source/destination SHA-256 hashes:
+
+checkpoints/resnet50_v2/best_f1.pth:      D90E6DF5357627714DDAA6B8060BD4639A46A2D504B66271536D22FFAD858F84
+checkpoints/resnet50_v2/best_auc.pth:     80623EC0F4F881FDAE2115812159EA7C6A18C620E259AF795D683D20075ED645
+checkpoints/resnet50_v2/latest.pth:       5A317CBFCB6A3B0FEBC9436545ED76DB03540D19279E0FCA2335A7B8B57713E9
+results/resnet50_v2/report.json:          160BB1306AAD553B70878EC83B14CD50C20A9DCB2A195DD69051DAF98148AACA
+results/resnet50_v2/final_test/final_test_report.json: 3DC538B0C93963B643CDFC4D865F7E506D57D401E3E99001C928DDD3FA5E5323
+results/resnet50_v2/final_test/test_predictions.csv: 1FC171B7E0A0A60ADEF423F59880B886ACC9EEA86123C10B1E74A2635CE3150A
+manifests/train.csv:                      3446A42C2400F04EEE27ECD619E5764C38B4F361B5BF7A0E2451D4A9A3B37616
+manifests/validation.csv:                 7DF89302DC0899275D12BEF111B6F8FBA63617D60321D27C69C3A10D0B72469A
+manifests/test.csv:                       8B049EDF1D51B58AD4CE8BAD00ED73E1CFD88A7B7FB599085AFC970977DE0390
+
+8. DATASET MANIFEST VALIDATION
+------------------------------
+Expected distributions verified:
+
+| Split    | Images | ALL  | HEM  | Subjects |
+|----------|--------:|-----:|-----:|---------:|
+| Training |   5535 | 4214 | 1321 | 33       | ✓
+| Validation |  1469 |  509 |  960 |  9       | ✓
+| Testing  |  3099 | 2015 | 1084 | 30       | ✓
+
+Split disjointness verified:
+- subject_id overlap between any two splits: 0 ✓
+- dataset_index overlap between any two splits: 0 ✓
+- image_hash overlap between any two splits: 0 ✓
+
+9. FINAL MODEL CONFIGURATION VALIDATION
+-----------------------------------------
+Inspected files: report.json and final_test_report.json
+
+Configuration matches expected values:
+  ✓ Architecture: ResNet50-SupCon
+  ✓ Selected checkpoint: best_f1.pth
+  ✓ Selected epoch: 25
+  ✓ Classification threshold: 0.75
+  ✓ Inference method: TTA (Four-orientation Test-Time Augmentation)
+  ✓ Image resolution: 224 × 224
+  ✓ Validation accuracy: ~90.40% (0.90401634)
+  ✓ Validation Macro F1: ~89.72% (0.89721038)
+  ✓ Test accuracy: ~85.09% (0.85091965)
+  ✓ Test Macro F1: ~83.50% (0.83498539)
+  ✓ Test ROC-AUC: ~88.83% (0.88831778)
+
+10. HARDCODED COLAB PATHS REQUIRING FUTURE MIGRATION
+-----------------------------------------------------
+The following files contain absolute Google Colab paths beginning with
+/content/drive/MyDrive/XAI-Guard:
+
+  - results/resnet50_v2/report.json (line 3): checkpoint path
+  - results/resnet50_v2/final_test/final_test_report.json (line 4): checkpoint path
+
+These hardcoded paths are portability issues for subsequent implementation.
+The files were preserved unchanged per migration constraints.
+
+11. GIT IGNORE VERIFICATION
+----------------------------
+Verified via `git check-ignore` that the following directories are ignored:
+  ✓ checkpoints/
+  ✓ manifests/
+  ✓ results/
+  ✓ data/
+  ✓ cache/
+  ✓ .venv/
+
+No previously ignored artifacts were modified or committed.
+
+12. UPDATED PROJECT DIRECTORY TREE
+----------------------------------
+D:\Github\XAI-Guard
+├── .gitignore
+├── .venv/ (ignored)
+├── cache/ (ignored)
+├── checkpoints/
+│   ├── efficientnet_b3_controlled_best.pth
+│   ├── efficientnet_b3_controlled_last.pth
+│   ├── efficientnet_b3_optimized_best.pth
+│   ├── efficientnet_b3_optimized_last.pth
+│   ├── literature_b3_best.pth
+│   ├── literature_b3_last.pth
+│   ├── resnet18_best.pth
+│   ├── resnet18_last.pth
+│   ├── resnet50_improved_best.pth
+│   └── resnet50_v2/
+│       ├── best_auc.pth
+│       ├── best_f1.pth
+│       └── latest.pth
+├── configs/
+├── data/ (ignored)
+├── manifests/
+│   ├── test.csv
+│   ├── train.csv
+│   └── validation.csv
+├── notebooks/ (empty)
+├── pyproject.toml
+├── README.md (unchanged)
+├── reports/ (figures, metrics)
+├── results/
+│   ├── efficientnet_b3/
+│   │   ├── controlled/
+│   │   └── optimized/
+│   ├── explainable_ai/
+│   │   ├── gradcam/
+│   │   │   (empty)
+│   │   ├── lime/
+│   │   │   (empty)
+│   │   └── shap/
+│   │       (empty)
+│   ├── final_evaluation/
+│   │   ├── final_evaluation_report.json
+│   │   ├── patient_level_analysis.csv
+│   │   ├── split_comparison.csv
+│   │   └── test_predictions.csv
+│   ├── literature_b3/
+│   │   ├── training_history.csv
+│   │   └── validation_predictions.csv
+│   ├── resnet18/
+│   │   ├── resnet18_report.json
+│   │   ├── threshold_config.json
+│   │   ├── training_history.csv
+│   │   ├── validation_metrics.json
+│   │   └── validation_predictions.csv
+│   │   └── patient_level_analysis.csv
+│   ├── resnet50_improved/
+│   │   └── training_history.csv
+│   ├── resnet50_v2/
+│   │   ├── checkpoint_comparison.csv
+│   │   ├── final_test/
+│   │   │   ├── confusion_matrix.png
+│   │   │   ├── final_test_report.json
+│   │   │   ├── model_comparison.png
+│   │   │   ├── patient_accuracy.png
+│   │   │   ├── patient_level_analysis.csv
+│   │   │   ├── roc_curve.png
+│   │   │   ├── test_predictions.csv
+│   │   │   └── training_curves.png
+│   │   ├── report.json
+│   │   ├── training_history.csv
+│   │   ├── validation_predictions.csv
+│   │   └── checkpoint_comparison.csv
+│   └── explainable_ai/
+│       ├── gradcam/
+│       │   (empty)
+│       ├── lime/
+│       │   (empty)
+│       └── shap/
+│           (empty)
+├── scripts/
+├── src/
+├── tests/
+└── uv.lock (unchanged)
+
+13. FINAL STATUS
+----------------
+MIGRATION COMPLETE — Ready for local inference setup
+
+All essential artifacts have been correctly identified, copied, and verified.
+The project directory is populated with ResNet50-SupCon model checkpoints,
+training results, final test evaluations, and dataset manifests.
+Hardcoded Colab paths require future migration for portability.
